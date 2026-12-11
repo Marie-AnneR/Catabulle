@@ -16,6 +16,30 @@
 			"migrations_dir": "drizzle/migrations"
 		}
 	],
+	// Les previews (branches autres que main) utilisent leur propre base, jamais celle de prod.
+	"previews": {
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "catabulle-db-preview",
+				"database_id": "37457807-a2c0-49da-8671-b03c7005f867",
+				"migrations_dir": "drizzle/migrations"
+			}
+		]
+	},
+	// Environnement utilisé uniquement pour `pnpm db:migrate:preview` : `wrangler d1 migrations apply` ne lit pas le bloc `previews`.
+	"env": {
+		"preview": {
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "catabulle-db-preview",
+					"database_id": "37457807-a2c0-49da-8671-b03c7005f867",
+					"migrations_dir": "drizzle/migrations"
+				}
+			]
+		}
+	},
 	"workers_dev": true,
 	"preview_urls": true
 }

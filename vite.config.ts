@@ -16,6 +16,13 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	ssr: {
+		optimizeDeps: {
+			// Sinon Vite pré-bundle une seconde copie de kit côté serveur en dev : `redirect()` et
+			// `error()` lancés par notre code ne sont alors plus reconnus (erreur 500 au lieu d'une redirection).
+			exclude: ['@sveltejs/kit']
+		}
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

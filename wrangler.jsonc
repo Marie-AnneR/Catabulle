@@ -1,0 +1,21 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "catabulle",
+	"compatibility_date": "2026-12-11",
+	"compatibility_flags": ["nodejs_als"],
+	"main": ".svelte-kit/cloudflare/_worker.js",
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "catabulle-db",
+			"database_id": "127da9a6-fa32-4380-91e9-9ff299378226",
+			"migrations_dir": "drizzle/migrations"
+		}
+	],
+	"workers_dev": true,
+	"preview_urls": true
+}

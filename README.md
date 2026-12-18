@@ -595,27 +595,27 @@ Les tâches détaillées sont suivies dans GitHub Projects.
 
 ### Phase 1 — Initialisation technique
 
-- [ ] Initialiser le projet SvelteKit + TypeScript.
-- [ ] Configurer pnpm et les scripts de développement.
-- [ ] Configurer Tailwind CSS.
-- [ ] Installer et configurer Bits UI et Lucide.
-- [ ] Configurer l'adapter Cloudflare.
-- [ ] Créer le projet Cloudflare Workers.
-- [ ] Créer la base Cloudflare D1.
-- [ ] Configurer Drizzle ORM et les migrations.
-- [ ] Configurer ESLint et Prettier.
-- [ ] Configurer Vitest et Playwright.
-- [ ] Créer le workflow GitHub Actions.
+- [x] Initialiser le projet SvelteKit + TypeScript.
+- [x] Configurer pnpm et les scripts de développement.
+- [x] Configurer Tailwind CSS.
+- [x] Installer et configurer Bits UI et Lucide.
+- [x] Configurer l'adapter Cloudflare.
+- [x] Créer le projet Cloudflare Workers.
+- [x] Créer la base Cloudflare D1.
+- [x] Configurer Drizzle ORM et les migrations.
+- [x] Configurer ESLint et Prettier.
+- [x] Configurer Vitest et Playwright.
+- [x] Créer le workflow GitHub Actions.
 
 ### Phase 2 — Authentification et espace privé
 
-- [ ] Définir le modèle users / couples.
-- [ ] Créer les migrations initiales.
-- [ ] Développer la création des comptes.
-- [ ] Développer la connexion et la déconnexion.
-- [ ] Mettre en place les sessions sécurisées.
-- [ ] Permettre l'association de deux comptes.
-- [ ] Protéger les routes frontend et backend.
+- [x] Définir le modèle users / couples.
+- [x] Créer les migrations initiales.
+- [x] Développer la création des comptes.
+- [x] Développer la connexion et la déconnexion.
+- [x] Mettre en place les sessions sécurisées.
+- [x] Permettre l'association de deux comptes.
+- [x] Protéger les routes frontend et backend.
 - [ ] Tester l'isolation des données.
 
 ### Phase 3 — Infrastructure offline et synchronisation

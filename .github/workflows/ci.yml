@@ -21,5 +21,7 @@ jobs:
         run: pnpm lint
       - name: Tests unitaires
         run: pnpm test:unit --run
+      - name: Base D1 locale pour les tests e2e
+        run: pnpm db:migrate:local
       - name: Tests e2e
         run: pnpm test:e2e

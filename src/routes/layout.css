@@ -1,2 +1,16 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
+
+@theme {
+	--color-cream: #fdf8f3;
+	--color-ink: #3b2f2f;
+	--color-rose-soft: #f6dcdc;
+	--color-rose: #d9777f;
+	--color-rose-deep: #b85861;
+}
+
+@layer base {
+	body {
+		@apply min-h-dvh bg-cream text-ink antialiased;
+	}
+}

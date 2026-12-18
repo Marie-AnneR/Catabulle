@@ -345,9 +345,11 @@ catabulle/
 │   │   │   ├── todos/
 │   │   │   └── messages/
 │   │   │
-│   │   ├── db/
-│   │   │   ├── schema/
-│   │   │   └── index.ts
+│   │   ├── server/            # code serveur uniquement (jamais envoyé au navigateur)
+│   │   │   ├── auth/          # mots de passe, sessions, comptes et invitations
+│   │   │   └── db/
+│   │   │       ├── schema.ts  # schéma Drizzle
+│   │   │       └── index.ts
 │   │   │
 │   │   ├── client/
 │   │   │   ├── dexie.ts
@@ -383,16 +385,16 @@ catabulle/
 │   ├── icons/
 │   └── images/
 │
-├── tests/
-│   ├── unit/
-│   └── e2e/
-│
 ├── wrangler.jsonc
 ├── vite.config.ts
 ├── drizzle.config.ts
 ├── package.json
 └── README.md
 ```
+
+Les tests sont placés à côté du code : `*.spec.ts` pour les tests unitaires (Vitest), `*.e2e.ts` pour les tests end-to-end (Playwright).
+
+Les imports internes passent par l'alias `#lib`, avec l'extension du fichier : `import { getDb } from '#lib/server/db/index.ts'`.
 
 ---
 
@@ -426,85 +428,84 @@ Les données sensibles et les notes privées devront faire l'objet de règles de
 
 ### Prérequis
 
-- Node.js (version LTS).
-- pnpm.
-- Un compte Cloudflare.
-- Un compte GitHub.
-- Wrangler CLI.
+- Node.js 22 ou plus récent.
+- pnpm (la version est fixée par le champ `packageManager` de `package.json`).
+- Un compte Cloudflare, pour la base de données distante et le déploiement.
 
 ### Installation
 
 ```bash
-# Cloner le projet
-git clone <repository-url>
-cd catabulle
-
-# Installer les dépendances
+git clone git@github.com:Marie-AnneR/Catabulle.git
+cd Catabulle
 pnpm install
 
-# Installer Wrangler si nécessaire
-pnpm add -D wrangler
+# Créer les tables dans la base locale
+pnpm db:migrate:local
 
 # Lancer le serveur de développement
 pnpm dev
 ```
 
-### Configuration Cloudflare
+En développement, l'application utilise une **copie locale de la base D1** (stockée dans `.wrangler/`). Aucun compte Cloudflare n'est nécessaire pour développer.
 
-Le projet devra utiliser l'adapter Cloudflare pour SvelteKit.
+### Scripts utiles
 
-```bash
-pnpm add -D @sveltejs/adapter-cloudflare
-```
+| Commande | Rôle |
+|---|---|
+| `pnpm dev` | Serveur de développement |
+| `pnpm build` | Build de production |
+| `pnpm preview` | Lance le build avec wrangler, comme en production |
+| `pnpm check` | Vérification TypeScript et Svelte |
+| `pnpm lint` | Prettier + ESLint |
+| `pnpm format` | Formate le code |
+| `pnpm test:unit` | Tests unitaires (Vitest) |
+| `pnpm test:e2e` | Tests end-to-end (Playwright) |
+| `pnpm gen` | Régénère les types Cloudflare (`worker-configuration.d.ts`) |
+| `pnpm db:generate` | Génère une migration à partir du schéma Drizzle |
+| `pnpm db:migrate:local` | Applique les migrations à la base locale |
+| `pnpm db:migrate:preview` | Applique les migrations à la base de preview |
+| `pnpm db:migrate:remote` | Applique les migrations à la base de production |
 
-Configurer le binding D1 dans `wrangler.jsonc` :
+Avant la première exécution des tests e2e : `pnpm exec playwright install chromium`.
 
-```jsonc
-{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "catabulle",
-  "main": ".svelte-kit/cloudflare/_worker.js",
-  "compatibility_date": "2026-12-11",
-  "compatibility_flags": ["nodejs_compat"],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "catabulle-db",
-      "database_id": "<CLOUDFLARE_DATABASE_ID>"
-    }
-  ]
-}
-```
+### Bases de données
 
-Les bindings seront accessibles dans le contexte serveur SvelteKit.
+Trois bases D1 coexistent :
 
-### Base de données
+| Base | Utilisée par | Migrations |
+|---|---|---|
+| locale | `pnpm dev`, `pnpm preview`, tests e2e | `pnpm db:migrate:local` |
+| `catabulle-db-preview` | previews des branches | `pnpm db:migrate:preview`, **à lancer à la main** |
+| `catabulle-db` | production (`main`) | automatiques à chaque déploiement |
 
-```bash
-# Créer la base D1
-pnpm wrangler d1 create catabulle-db
+La configuration est dans `wrangler.jsonc` :
 
-# Générer les migrations Drizzle
-pnpm drizzle-kit generate
+- `d1_databases` : la base de production (binding `DB`).
+- `previews` : la base utilisée par les previews, pour qu'une branche ne touche jamais la production.
+- `env.preview` : sert uniquement à `pnpm db:migrate:preview`, car `wrangler d1 migrations apply` ne lit pas le bloc `previews`.
 
-# Appliquer les migrations en local
-pnpm wrangler d1 migrations apply catabulle-db --local
+Dans le code, la base s'obtient via `import { env } from 'cloudflare:workers'` (`env.DB`). Avec SvelteKit 3, l'adapter ne fournit plus `platform`. En pratique, les routes utilisent `locals.db`, préparé par `hooks.server.ts`.
 
-# Appliquer les migrations en production
-pnpm wrangler d1 migrations apply catabulle-db --remote
-```
+### Modifier le schéma
 
-Les commandes exactes pourront être encapsulées dans des scripts pnpm.
+1. Modifier `src/lib/server/db/schema.ts`.
+2. `pnpm db:generate` génère une migration dans `drizzle/migrations/`.
+3. `pnpm db:migrate:local` l'applique en local.
+4. Après le push de la branche : `pnpm db:migrate:preview`, si la preview doit en tenir compte.
+5. La production est migrée automatiquement au merge sur `main`.
+
+drizzle-kit pose une question interactive quand il ne sait pas si une table est renommée. Dans ce cas, il faut lancer `pnpm db:generate` dans un vrai terminal.
 
 ### Variables d'environnement
 
-Les secrets et configurations devront être gérés via les secrets Cloudflare Workers et les fichiers locaux non versionnés.
+| Fichier | Contenu | Versionné |
+|---|---|---|
+| `.env.drizzle` | identifiants Cloudflare pour `drizzle-kit` (`db:push`, `db:studio`) : voir `.env.drizzle.example` | non |
+| `.dev.vars` | secrets du worker en local, si besoin | non |
 
-Ne jamais committer :
-- Les secrets.
-- Les tokens.
-- Les identifiants sensibles.
-- Les fichiers `.env`.
+Il ne faut **pas** utiliser de fichier `.env` : wrangler le charge comme variables du worker, ce qui exposerait ces valeurs au code de l'application.
+
+Ne jamais committer de secrets, de tokens ou d'identifiants.
 
 ---
 
@@ -516,29 +517,39 @@ Ne jamais committer :
 |---|---|---|
 | Cloudflare Workers | Frontend + API | Free tier |
 | Cloudflare D1 | Base SQLite | Free tier |
-| GitHub | Repository | Gratuit |
-| GitHub Actions | CI/CD | Free tier selon quotas |
+| GitHub | Repository + CI | Gratuit |
 
-GitHub Pages n'est pas utilisé : le frontend et le backend sont déployés ensemble sur Cloudflare Workers.
+- Production : https://catabulle.marieanne-roth94.workers.dev
+- Preview d'une branche : `https://<nom-de-branche>-catabulle.marieanne-roth94.workers.dev`
 
-### Pipeline CI/CD
+### Cloudflare Workers Builds
 
-À chaque Pull Request :
+Le déploiement est assuré par **Cloudflare Workers Builds**, connecté au repository GitHub depuis le dashboard. GitHub Actions ne déploie rien.
 
-1. Installation des dépendances.
-2. Vérification TypeScript.
-3. Lint ESLint.
-4. Vérification Prettier.
-5. Exécution des tests Vitest.
-6. Tests Playwright si pertinents.
+Réglages dans *Workers → catabulle → Settings → Builds*. Les deux onglets se ressemblent beaucoup : il faut vérifier lequel est actif avant de modifier quoi que ce soit.
 
-À chaque merge sur `main` :
+| Onglet | Build command | Deploy / Preview command |
+|---|---|---|
+| **Production** | `pnpm build` | `pnpm db:migrate:remote && npx wrangler deploy` |
+| **Previews Base** | `pnpm build` | `npx wrangler preview` |
 
-1. Build de l'application.
-2. Vérification du build.
-3. Déploiement sur Cloudflare Workers.
+- Seule la production applique les migrations.
+- Les réglages de *Previews Base* ne s'appliquent qu'aux **nouvelles** previews. Une branche déjà prévisualisée garde ses anciens réglages. Pour qu'ils s'appliquent, il faut pousser le code sous un nouveau nom de branche.
 
-Les migrations D1 seront appliquées explicitement dans le pipeline de déploiement, après validation.
+### Intégration continue
+
+À chaque Pull Request, `.github/workflows/ci.yml` lance :
+
+1. L'installation des dépendances.
+2. La vérification TypeScript (`pnpm check`).
+3. Le lint (Prettier + ESLint).
+4. Les tests unitaires.
+5. La création de la base locale (`pnpm db:migrate:local`).
+6. Les tests end-to-end.
+
+En parallèle, Cloudflare construit la preview de la branche. Les deux vérifications apparaissent sur la PR.
+
+À chaque merge sur `main`, Cloudflare lance le build, applique les migrations à la base de production, puis déploie.
 
 ---
 
